@@ -5,6 +5,7 @@ import CrossProcessExports, { app, powerMonitor, session } from 'electron';
 import killSync from 'kill-sync';
 import { resolve } from 'path';
 import ps from 'ps-node';
+import { applyChannel } from './server/api/autoUpdater.js';
 import { stopAllProcesses } from './server/api/childProcess.js';
 import {
     killScheduler,
@@ -250,6 +251,8 @@ class NativePHP {
             // With auto_download disabled, the startup check only reports the update
             // (UpdateAvailable); the app downloads it with AutoUpdater::downloadUpdate().
             autoUpdater.autoDownload = config?.updater?.auto_download !== false;
+
+            applyChannel(config?.updater?.channel);
 
             autoUpdater.checkForUpdatesAndNotify();
         }

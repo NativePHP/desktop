@@ -124,6 +124,15 @@ return [
         'auto_install_on_app_quit' => env('NATIVEPHP_AUTO_INSTALL_ON_APP_QUIT', true),
 
         /**
+         * The update channel to follow, e.g. "beta". Null keeps electron-updater's
+         * default: "latest", or the channel of the running version when it is a
+         * pre-release (1.2.0-beta.1 follows "beta"). Any channel other than
+         * "latest" also receives pre-releases. Change it at runtime with
+         * AutoUpdater::setChannel(). Updates never downgrade the app.
+         */
+        'channel' => env('NATIVEPHP_UPDATER_CHANNEL'),
+
+        /**
          * The updater provider to use.
          * Supported: "github", "s3", "spaces"
          * Note: The "s3" provider is compatible with S3-compatible services like Cloudflare R2.

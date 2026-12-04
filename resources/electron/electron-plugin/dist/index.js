@@ -13,6 +13,7 @@ import { app, powerMonitor, session } from 'electron';
 import killSync from 'kill-sync';
 import { resolve } from 'path';
 import ps from 'ps-node';
+import { applyChannel } from './server/api/autoUpdater.js';
 import { stopAllProcesses } from './server/api/childProcess.js';
 import { killScheduler, restartPhpServer, retrieveNativePHPConfig, retrievePhpIniSettings, runScheduler, startAPI, startPhpApp, } from './server/index.js';
 import state from './server/state.js';
@@ -174,7 +175,7 @@ class NativePHP {
         }
     }
     startAutoUpdater(config) {
-        var _a, _b, _c, _d, _e, _f, _g;
+        var _a, _b, _c, _d, _e, _f, _g, _h;
         if (((_a = config === null || config === void 0 ? void 0 : config.updater) === null || _a === void 0 ? void 0 : _a.enabled) === true) {
             autoUpdater.autoInstallOnAppQuit = ((_b = config === null || config === void 0 ? void 0 : config.updater) === null || _b === void 0 ? void 0 : _b.auto_install_on_app_quit) !== false;
             const defaultProvider = (_c = config === null || config === void 0 ? void 0 : config.updater) === null || _c === void 0 ? void 0 : _c.default;
@@ -186,6 +187,7 @@ class NativePHP {
                 });
             }
             autoUpdater.autoDownload = ((_g = config === null || config === void 0 ? void 0 : config.updater) === null || _g === void 0 ? void 0 : _g.auto_download) !== false;
+            applyChannel((_h = config === null || config === void 0 ? void 0 : config.updater) === null || _h === void 0 ? void 0 : _h.channel);
             autoUpdater.checkForUpdatesAndNotify();
         }
     }
