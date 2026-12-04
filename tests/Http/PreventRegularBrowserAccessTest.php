@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Route;
 use Native\Desktop\Http\Middleware\PreventRegularBrowserAccess;
 
@@ -27,6 +28,9 @@ beforeEach(function () {
 
     $this->refreshApplication();
 
+    // The native exception handler error_logs every 403, which PHPUnit flags as output.
+    Exceptions::fake();
+
     Route::get('/app-route', fn () => 'secret data');
 });
 
@@ -41,9 +45,6 @@ it('pushes the middleware onto the kernel that handles requests', function () {
 });
 
 it('blocks app routes without the secret', function () {
-    // The native exception handler error_logs every 403.
-    $this->expectErrorLog();
-
     $this->get('/app-route')->assertForbidden();
 });
 
@@ -61,8 +62,6 @@ it('allows app routes with the secret header', function () {
 });
 
 it('rejects a wrong secret', function () {
-    $this->expectErrorLog();
-
     $this->withHeader('X-NativePHP-Secret', 'wrong')
         ->get('/app-route')
         ->assertForbidden();
