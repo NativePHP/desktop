@@ -6,6 +6,32 @@ const { autoUpdater } = electronUpdater;
 
 const router = express.Router();
 
+const CHANNEL = /^[a-z0-9][a-z0-9-]*$/;
+
+/**
+ * Follow an update channel ("latest", "beta", …), or electron-updater's default when null.
+ * Setting autoUpdater.channel also turns allowDowngrade on: it is turned off again, so that
+ * moving back from "beta" to "latest" keeps the running version until a newer one ships.
+ */
+export function applyChannel(channel: unknown): boolean {
+    if (channel === null || channel === undefined || channel === '') {
+        return true;
+    }
+    if (typeof channel !== 'string' || !CHANNEL.test(channel)) {
+        return false;
+    }
+
+    autoUpdater.channel = channel;
+    autoUpdater.allowPrerelease = channel !== 'latest';
+    autoUpdater.allowDowngrade = false;
+
+    return true;
+}
+
+router.post('/channel', (req, res) => {
+    res.sendStatus(applyChannel(req.body?.channel) ? 200 : 422);
+});
+
 router.post('/check-for-updates', (req, res) => {
     autoUpdater.checkForUpdates();
     res.sendStatus(200);
