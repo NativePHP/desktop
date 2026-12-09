@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Native\Desktop\ChildProcess as ChildProcessImplement;
@@ -168,4 +169,70 @@ it('can mark a node process as handling its own shutdown', function () {
 it('does not handle its own shutdown by default', function () {
     ChildProcess::start('foo bar', 'some-alias');
     Http::assertSent(fn (Request $request) => $request['handlesOwnShutdown'] === false);
+});
+
+it('hydrates a process from a valid runtime response', function () {
+    Http::swap(new Factory);
+    Http::fake([
+        '*/child-process/start' => Http::response([
+            'pid' => 123,
+            'settings' => [
+                'alias' => 'some-alias',
+                'cmd' => ['foo', 'bar'],
+                'cwd' => '/tmp',
+                'env' => null,
+                'persistent' => false,
+                'handlesOwnShutdown' => false,
+                'iniSettings' => null,
+            ],
+        ]),
+    ]);
+
+    $process = (new ChildProcessImplement(resolve(Client::class)))->start('foo bar', 'some-alias');
+
+    expect($process->pid)->toBe(123)
+        ->and($process->alias)->toBe('some-alias')
+        ->and($process->cmd)->toBe(['foo', 'bar']);
+});
+
+it('throws a clear exception when the runtime returns an empty response body', function () {
+    Http::swap(new Factory);
+    Http::fake([
+        '*/child-process/start' => Http::response('', 200),
+    ]);
+
+    $childProcess = new ChildProcessImplement(resolve(Client::class));
+
+    expect(fn () => $childProcess->start('foo bar', 'some-alias'))
+        ->toThrow(function (RuntimeException $exception) {
+            expect($exception->getMessage())->toContain('empty response body');
+        });
+});
+
+it('includes the response body when the runtime returns an error', function () {
+    Http::swap(new Factory);
+    Http::fake([
+        '*/child-process/start' => Http::response(['message' => 'Something went wrong'], 500),
+    ]);
+
+    $childProcess = new ChildProcessImplement(resolve(Client::class));
+
+    expect(fn () => $childProcess->start('foo bar', 'some-alias'))
+        ->toThrow(function (RuntimeException $exception) {
+            expect($exception->getMessage())->toContain('Something went wrong');
+        });
+});
+
+it('throws a clear exception when the process payload has no settings', function () {
+    Http::swap(new Factory);
+    Http::fake([
+        '*/child-process/start' => Http::response(['pid' => 123], 200),
+    ]);
+
+    $childProcess = new ChildProcessImplement(resolve(Client::class));
+
+    expect(fn () => $childProcess->start('foo bar', 'some-alias'))
+        ->toThrow(function (RuntimeException $exception) {
+            expect($exception->getMessage())->toContain('{"pid":123}');
+        });
 });
