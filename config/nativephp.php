@@ -49,6 +49,13 @@ return [
     'website' => env('NATIVEPHP_APP_WEBSITE', 'https://nativephp.com'),
 
     /**
+     * Whether the application should quit when its last window is closed.
+     * Set this to false to keep the application running in the background,
+     * for example when it lives in the system tray. macOS never quits here.
+     */
+    'quit_on_window_close' => env('NATIVEPHP_QUIT_ON_WINDOW_CLOSE', true),
+
+    /**
      * The repository information used by electron-builder when publishing.
      * Only needed when electron-builder cannot detect it from .git/config.
      */

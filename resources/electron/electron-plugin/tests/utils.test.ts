@@ -1,7 +1,13 @@
 import axios from 'axios';
 import { describe, expect, it, vi } from 'vitest';
 import state from '../src/server/state';
-import { notifyLaravel, pingPhpServer, reloadWindows } from '../src/server/utils';
+import {
+    focusFirstWindow,
+    notifyLaravel,
+    pingPhpServer,
+    reloadWindows,
+    shouldQuitOnWindowClose,
+} from '../src/server/utils';
 
 vi.mock('axios');
 vi.mock('electron-store');
@@ -79,5 +85,58 @@ describe('Utils test', () => {
 
         state.windows = {};
         state.activeMenuBar = null;
+    });
+});
+
+describe('shouldQuitOnWindowClose', () => {
+    it('quits on non-darwin platforms when the config is absent', () => {
+        expect(shouldQuitOnWindowClose('win32', undefined)).toBe(true);
+        expect(shouldQuitOnWindowClose('linux', undefined)).toBe(true);
+    });
+
+    it('stays alive when explicitly disabled', () => {
+        expect(shouldQuitOnWindowClose('win32', false)).toBe(false);
+        expect(shouldQuitOnWindowClose('linux', false)).toBe(false);
+    });
+
+    it('never quits on darwin', () => {
+        expect(shouldQuitOnWindowClose('darwin', true)).toBe(false);
+        expect(shouldQuitOnWindowClose('darwin', undefined)).toBe(false);
+        expect(shouldQuitOnWindowClose('darwin', false)).toBe(false);
+    });
+});
+
+describe('focusFirstWindow', () => {
+    const window = (overrides = {}) => ({
+        isDestroyed: vi.fn(() => false),
+        isMinimized: vi.fn(() => false),
+        restore: vi.fn(),
+        focus: vi.fn(),
+        ...overrides,
+    });
+
+    it('skips destroyed windows', () => {
+        const destroyed = window({ isDestroyed: vi.fn(() => true) });
+        const alive = window();
+
+        expect(focusFirstWindow([destroyed, alive])).toBe(true);
+        expect(destroyed.focus).not.toHaveBeenCalled();
+        expect(alive.focus).toHaveBeenCalledOnce();
+    });
+
+    it('restores a minimized window before focusing it', () => {
+        const minimized = window({ isMinimized: vi.fn(() => true) });
+
+        expect(focusFirstWindow([minimized])).toBe(true);
+        expect(minimized.restore).toHaveBeenCalledOnce();
+        expect(minimized.focus).toHaveBeenCalledOnce();
+    });
+
+    it('does nothing when there is no usable window', () => {
+        const destroyed = window({ isDestroyed: vi.fn(() => true) });
+
+        expect(focusFirstWindow([])).toBe(false);
+        expect(focusFirstWindow([destroyed])).toBe(false);
+        expect(destroyed.focus).not.toHaveBeenCalled();
     });
 });

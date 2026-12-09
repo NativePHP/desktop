@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { session } from 'electron';
-import state from './state.js';
 import { signEventBody } from './nativeEventSignature.js';
+import state from './state.js';
 
 export async function appendCookie() {
     const cookie = {
@@ -91,6 +91,33 @@ export function broadcastToWindows(event, payload) {
     if (state.activeMenuBar?.window) {
         state.activeMenuBar.window.webContents.send(event, payload);
     }
+}
+
+interface FocusableWindow {
+    isDestroyed: () => boolean;
+    isMinimized: () => boolean;
+    restore: () => void;
+    focus: () => void;
+}
+
+export function shouldQuitOnWindowClose(platform: string, quitOnWindowClose: boolean | null | undefined): boolean {
+    return platform !== 'darwin' && quitOnWindowClose !== false;
+}
+
+export function focusFirstWindow(windows: FocusableWindow[]): boolean {
+    const window = windows.find((candidate) => !candidate.isDestroyed());
+
+    if (!window) {
+        return false;
+    }
+
+    if (window.isMinimized()) {
+        window.restore();
+    }
+
+    window.focus();
+
+    return true;
 }
 
 /**

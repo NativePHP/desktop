@@ -9,7 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import { electronApp, optimizer } from '@electron-toolkit/utils';
 import { initialize } from '@electron/remote/main/index.js';
-import { app, powerMonitor, session } from 'electron';
+import { app, BrowserWindow, powerMonitor, session } from 'electron';
 import killSync from 'kill-sync';
 import { resolve } from 'path';
 import ps from 'ps-node';
@@ -17,14 +17,14 @@ import { applyChannel } from './server/api/autoUpdater.js';
 import { stopAllProcesses } from './server/api/childProcess.js';
 import { killScheduler, restartPhpServer, retrieveNativePHPConfig, retrievePhpIniSettings, runScheduler, startAPI, startPhpApp, } from './server/index.js';
 import state from './server/state.js';
-import { notifyLaravel, pingPhpServer, reloadWindows } from './server/utils.js';
+import { focusFirstWindow, notifyLaravel, pingPhpServer, reloadWindows, shouldQuitOnWindowClose, } from './server/utils.js';
 import { PhpServerWatchdog, watchdogOptionsFromConfig } from './server/watchdog.js';
 import electronUpdater from 'electron-updater';
 const { autoUpdater } = electronUpdater;
 class NativePHP {
     constructor() {
         this.processes = [];
-        this.mainWindow = null;
+        this.quitOnWindowClose = true;
         this.schedulerInterval = undefined;
         this.phpWatchdog = null;
         this.quitting = false;
@@ -52,7 +52,7 @@ class NativePHP {
             });
         });
         app.on('window-all-closed', () => {
-            if (process.platform !== 'darwin') {
+            if (shouldQuitOnWindowClose(process.platform, this.quitOnWindowClose)) {
                 app.quit();
             }
         });
@@ -85,7 +85,8 @@ class NativePHP {
     bootstrapApp(app) {
         return __awaiter(this, void 0, void 0, function* () {
             yield app.whenReady();
-            const config = yield this.loadConfig();
+            const config = (yield this.loadConfig());
+            this.quitOnWindowClose = config === null || config === void 0 ? void 0 : config.quit_on_window_close;
             this.setDockIcon();
             this.setAppUserModelId(config);
             this.setDeepLinkHandler(config);
@@ -158,11 +159,7 @@ class NativePHP {
                 }
                 else {
                     app.on('second-instance', (event, commandLine) => {
-                        if (this.mainWindow) {
-                            if (this.mainWindow.isMinimized())
-                                this.mainWindow.restore();
-                            this.mainWindow.focus();
-                        }
+                        focusFirstWindow(BrowserWindow.getAllWindows());
                         notifyLaravel('events', {
                             event: '\\Native\\Desktop\\Events\\App\\OpenedFromURL',
                             payload: {
