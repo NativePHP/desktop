@@ -17,7 +17,7 @@ import {
     startPhpApp,
 } from './server/index.js';
 import state from './server/state.js';
-import { notifyLaravel, pingPhpServer, reloadWindows } from './server/utils.js';
+import { isSchedulerEnabled, notifyLaravel, pingPhpServer, reloadWindows } from './server/utils.js';
 import { PhpServerWatchdog, watchdogOptionsFromConfig } from './server/watchdog.js';
 
 // Workaround for CommonJS module
@@ -133,7 +133,12 @@ class NativePHP {
         state.phpIni = await this.loadPhpIni();
 
         await this.startPhpApp(config);
-        this.startScheduler();
+
+        const schedulerEnabled = isSchedulerEnabled(config);
+
+        if (schedulerEnabled) {
+            this.startScheduler();
+        }
 
         powerMonitor.on('suspend', () => {
             this.stopScheduler();
@@ -142,7 +147,9 @@ class NativePHP {
 
         powerMonitor.on('resume', () => {
             this.stopScheduler();
-            this.startScheduler();
+            if (schedulerEnabled) {
+                this.startScheduler();
+            }
             this.phpWatchdog?.resume();
         });
 

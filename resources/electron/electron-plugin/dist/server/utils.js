@@ -9,8 +9,8 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import axios from 'axios';
 import { session } from 'electron';
-import state from './state.js';
 import { signEventBody } from './nativeEventSignature.js';
+import state from './state.js';
 export function appendCookie() {
     return __awaiter(this, void 0, void 0, function* () {
         const cookie = {
@@ -92,6 +92,10 @@ export function broadcastToWindows(event, payload) {
 export function trimOptions(options) {
     Object.keys(options).forEach((key) => options[key] == null && delete options[key]);
     return options;
+}
+export function isSchedulerEnabled(config) {
+    var _a;
+    return ((_a = config === null || config === void 0 ? void 0 : config.scheduler) === null || _a === void 0 ? void 0 : _a.enabled) !== false;
 }
 export function appendWindowIdToUrl(url, id) {
     return url + (url.indexOf('?') === -1 ? '?' : '&') + '_windowId=' + id;

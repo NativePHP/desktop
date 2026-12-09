@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { session } from 'electron';
-import state from './state.js';
 import { signEventBody } from './nativeEventSignature.js';
+import state from './state.js';
 
 export async function appendCookie() {
     const cookie = {
@@ -100,6 +100,15 @@ export function trimOptions<T extends Record<string, unknown>>(options: T): T {
     Object.keys(options).forEach((key) => options[key] == null && delete options[key]);
 
     return options;
+}
+
+interface SchedulerConfig {
+    scheduler?: { enabled?: boolean };
+    [key: string]: unknown;
+}
+
+export function isSchedulerEnabled(config: SchedulerConfig | null | undefined): boolean {
+    return config?.scheduler?.enabled !== false;
 }
 
 export function appendWindowIdToUrl(url, id) {

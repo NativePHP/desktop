@@ -205,6 +205,14 @@ return [
     ],
 
     /**
+     * The scheduler runs `php artisan schedule:run` every minute in the
+     * background. Disable it if your app does not define any scheduled tasks.
+     */
+    'scheduler' => [
+        'enabled' => env('NATIVEPHP_SCHEDULER_ENABLED', true),
+    ],
+
+    /**
      * Define your own scripts to run before and after the build process.
      */
     'prebuild' => [
