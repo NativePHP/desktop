@@ -16,11 +16,13 @@ import { getAppPath, getDefaultEnvironmentVariables, getDefaultPhpIniSettings, r
 import state from '../state.js';
 import { notifyLaravel } from '../utils.js';
 const router = express.Router();
+const nodeRuntimeAliases = new Map();
 function startProcess(settings, useNodeRuntime = false) {
     const { alias, cmd, cwd, env, spawnTimeout = 30000 } = settings;
     if (getProcess(alias) !== undefined) {
         return state.processes[alias];
     }
+    nodeRuntimeAliases.set(alias, useNodeRuntime);
     try {
         const proc = utilityProcess.fork(fileURLToPath(new URL('../../electron-plugin/dist/server/childProcess.js', import.meta.url)), cmd, {
             cwd,
@@ -78,6 +80,7 @@ function startProcess(settings, useNodeRuntime = false) {
             });
         });
         proc.on('exit', (code) => {
+            var _a;
             clearTimeout(startTimeout);
             console.log(`Process [${alias}] exited with code [${code}].`);
             notifyLaravel('events', {
@@ -87,11 +90,15 @@ function startProcess(settings, useNodeRuntime = false) {
                     code,
                 },
             });
+            const useNodeRuntime = (_a = nodeRuntimeAliases.get(alias)) !== null && _a !== void 0 ? _a : false;
             const settings = Object.assign({}, getSettings(alias));
             delete state.processes[alias];
             if (settings === null || settings === void 0 ? void 0 : settings.persistent) {
                 console.log('Process [' + alias + '] watchdog restarting...');
-                setTimeout(() => startProcess(settings), 1000);
+                setTimeout(() => startProcess(settings, useNodeRuntime), 1000);
+            }
+            else {
+                nodeRuntimeAliases.delete(alias);
             }
         });
         return {
@@ -101,6 +108,7 @@ function startProcess(settings, useNodeRuntime = false) {
         };
     }
     catch (error) {
+        nodeRuntimeAliases.delete(alias);
         console.error(`Failed to create process [${alias}]: ${error.message}`);
         notifyLaravel('events', {
             event: 'Native\\Desktop\\Events\\ChildProcess\\StartupError',
@@ -133,6 +141,7 @@ function startPhpProcess(settings) {
     return startProcess(settings);
 }
 function stopProcess(alias) {
+    nodeRuntimeAliases.delete(alias);
     const proc = getProcess(alias);
     if (proc === undefined) {
         return;
@@ -184,8 +193,10 @@ router.post('/stop', (req, res) => {
     res.sendStatus(200);
 });
 router.post('/restart', (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    var _a;
     const { alias } = req.body;
     const settings = Object.assign({}, getSettings(alias));
+    const useNodeRuntime = (_a = nodeRuntimeAliases.get(alias)) !== null && _a !== void 0 ? _a : false;
     stopProcess(alias);
     if (settings === undefined) {
         res.sendStatus(410);
@@ -202,7 +213,7 @@ router.post('/restart', (req, res) => __awaiter(void 0, void 0, void 0, function
     });
     yield waitForProcessDeletion(5000, 100);
     console.log('Process [' + alias + '] restarting...');
-    const proc = startProcess(settings);
+    const proc = startProcess(settings, useNodeRuntime);
     res.json(proc);
 }));
 router.get('/get/:alias', (req, res) => {

@@ -9,12 +9,16 @@ import { notifyLaravel } from '../utils.js';
 
 const router = express.Router();
 
+const nodeRuntimeAliases = new Map<string, boolean>();
+
 function startProcess(settings, useNodeRuntime = false) {
     const { alias, cmd, cwd, env, spawnTimeout = 30000 } = settings;
 
     if (getProcess(alias) !== undefined) {
         return state.processes[alias];
     }
+
+    nodeRuntimeAliases.set(alias, useNodeRuntime);
 
     try {
         const proc = utilityProcess.fork(
@@ -120,13 +124,16 @@ function startProcess(settings, useNodeRuntime = false) {
                 },
             });
 
+            const useNodeRuntime = nodeRuntimeAliases.get(alias) ?? false;
             const settings = { ...getSettings(alias) };
             delete state.processes[alias];
 
             if (settings?.persistent) {
                 console.log('Process [' + alias + '] watchdog restarting...');
                 // Add delay to prevent rapid restart loops
-                setTimeout(() => startProcess(settings), 1000);
+                setTimeout(() => startProcess(settings, useNodeRuntime), 1000);
+            } else {
+                nodeRuntimeAliases.delete(alias);
             }
         });
 
@@ -136,6 +143,7 @@ function startProcess(settings, useNodeRuntime = false) {
             settings,
         };
     } catch (error) {
+        nodeRuntimeAliases.delete(alias);
         console.error(`Failed to create process [${alias}]: ${error.message}`);
 
         notifyLaravel('events', {
@@ -187,6 +195,8 @@ function startPhpProcess(settings) {
 }
 
 function stopProcess(alias) {
+    nodeRuntimeAliases.delete(alias);
+
     const proc = getProcess(alias);
 
     if (proc === undefined) {
@@ -262,6 +272,7 @@ router.post('/restart', async (req, res) => {
     const { alias } = req.body;
 
     const settings = { ...getSettings(alias) };
+    const useNodeRuntime = nodeRuntimeAliases.get(alias) ?? false;
 
     stopProcess(alias);
 
@@ -284,7 +295,7 @@ router.post('/restart', async (req, res) => {
     await waitForProcessDeletion(5000, 100);
 
     console.log('Process [' + alias + '] restarting...');
-    const proc = startProcess(settings);
+    const proc = startProcess(settings, useNodeRuntime);
     res.json(proc);
 });
 
