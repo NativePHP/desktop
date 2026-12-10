@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { describe, expect, it, vi } from 'vitest';
 import state from '../src/server/state';
-import { notifyLaravel, pingPhpServer, reloadWindows } from '../src/server/utils';
+import { isSchedulerEnabled, notifyLaravel, pingPhpServer, reloadWindows } from '../src/server/utils';
 
 vi.mock('axios');
 vi.mock('electron-store');
@@ -79,5 +79,24 @@ describe('Utils test', () => {
 
         state.windows = {};
         state.activeMenuBar = null;
+    });
+
+    it('enables the scheduler when the config is missing', () => {
+        expect(isSchedulerEnabled(undefined)).toBe(true);
+        expect(isSchedulerEnabled(null)).toBe(true);
+        expect(isSchedulerEnabled({})).toBe(true);
+    });
+
+    it('enables the scheduler when the scheduler section is missing', () => {
+        expect(isSchedulerEnabled({ watchdog: { enabled: false } })).toBe(true);
+    });
+
+    it('enables the scheduler when it is explicitly true', () => {
+        expect(isSchedulerEnabled({ scheduler: { enabled: true } })).toBe(true);
+    });
+
+    it('disables the scheduler only when it is explicitly false', () => {
+        expect(isSchedulerEnabled({ scheduler: { enabled: false } })).toBe(false);
+        expect(isSchedulerEnabled({ scheduler: {} })).toBe(true);
     });
 });

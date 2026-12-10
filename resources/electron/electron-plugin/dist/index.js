@@ -17,7 +17,7 @@ import { applyChannel } from './server/api/autoUpdater.js';
 import { stopAllProcesses } from './server/api/childProcess.js';
 import { killScheduler, restartPhpServer, retrieveNativePHPConfig, retrievePhpIniSettings, runScheduler, startAPI, startPhpApp, } from './server/index.js';
 import state from './server/state.js';
-import { notifyLaravel, pingPhpServer, reloadWindows } from './server/utils.js';
+import { isSchedulerEnabled, notifyLaravel, pingPhpServer, reloadWindows } from './server/utils.js';
 import { PhpServerWatchdog, watchdogOptionsFromConfig } from './server/watchdog.js';
 import electronUpdater from 'electron-updater';
 const { autoUpdater } = electronUpdater;
@@ -93,7 +93,10 @@ class NativePHP {
             yield this.startElectronApi();
             state.phpIni = yield this.loadPhpIni();
             yield this.startPhpApp(config);
-            this.startScheduler();
+            const schedulerEnabled = isSchedulerEnabled(config);
+            if (schedulerEnabled) {
+                this.startScheduler();
+            }
             powerMonitor.on('suspend', () => {
                 var _a;
                 this.stopScheduler();
@@ -102,7 +105,9 @@ class NativePHP {
             powerMonitor.on('resume', () => {
                 var _a;
                 this.stopScheduler();
-                this.startScheduler();
+                if (schedulerEnabled) {
+                    this.startScheduler();
+                }
                 (_a = this.phpWatchdog) === null || _a === void 0 ? void 0 : _a.resume();
             });
             const filter = {
