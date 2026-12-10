@@ -12,8 +12,9 @@
     "scripts": {
         "format": "prettier --write .",
         "lint": "eslint . --fix",
-        "start": "electron-vite preview",
-        "dev": "cross-env node php.js && electron-vite dev --watch",
+        "electron:install": "node node_modules/electron/install.js",
+        "start": "npm run electron:install && electron-vite preview",
+        "dev": "cross-env node php.js && npm run electron:install && electron-vite dev --watch",
         "build": "electron-vite build",
         "postinstall": "node ./node_modules/electron-builder/cli.js install-app-deps",
         "publish:all": "cross-env npm run build && cross-env node ./node_modules/electron-builder/cli.js --win --mac --linux --config electron-builder.mjs --x64 --arm64 -p always",
