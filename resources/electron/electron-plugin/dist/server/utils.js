@@ -9,8 +9,8 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import axios from 'axios';
 import { session } from 'electron';
-import state from './state.js';
 import { signEventBody } from './nativeEventSignature.js';
+import state from './state.js';
 export function appendCookie() {
     return __awaiter(this, void 0, void 0, function* () {
         const cookie = {
@@ -88,6 +88,20 @@ export function broadcastToWindows(event, payload) {
     if ((_a = state.activeMenuBar) === null || _a === void 0 ? void 0 : _a.window) {
         state.activeMenuBar.window.webContents.send(event, payload);
     }
+}
+export function shouldQuitOnWindowClose(platform, quitOnWindowClose) {
+    return platform !== 'darwin' && quitOnWindowClose !== false;
+}
+export function focusFirstWindow(windows) {
+    const window = windows.find((candidate) => !candidate.isDestroyed());
+    if (!window) {
+        return false;
+    }
+    if (window.isMinimized()) {
+        window.restore();
+    }
+    window.focus();
+    return true;
 }
 export function trimOptions(options) {
     Object.keys(options).forEach((key) => options[key] == null && delete options[key]);

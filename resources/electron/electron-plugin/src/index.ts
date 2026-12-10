@@ -1,7 +1,7 @@
 import { electronApp, optimizer } from '@electron-toolkit/utils';
 import { initialize } from '@electron/remote/main/index.js';
 import { ChildProcessWithoutNullStreams } from 'child_process';
-import CrossProcessExports, { app, powerMonitor, session } from 'electron';
+import CrossProcessExports, { app, BrowserWindow, powerMonitor, session } from 'electron';
 import killSync from 'kill-sync';
 import { resolve } from 'path';
 import ps from 'ps-node';
@@ -17,7 +17,13 @@ import {
     startPhpApp,
 } from './server/index.js';
 import state from './server/state.js';
-import { notifyLaravel, pingPhpServer, reloadWindows } from './server/utils.js';
+import {
+    focusFirstWindow,
+    notifyLaravel,
+    pingPhpServer,
+    reloadWindows,
+    shouldQuitOnWindowClose,
+} from './server/utils.js';
 import { PhpServerWatchdog, watchdogOptionsFromConfig } from './server/watchdog.js';
 
 // Workaround for CommonJS module
@@ -26,7 +32,7 @@ const { autoUpdater } = electronUpdater;
 
 class NativePHP {
     processes: ChildProcessWithoutNullStreams[] = [];
-    mainWindow = null;
+    quitOnWindowClose: boolean | undefined = true;
     schedulerInterval = undefined;
     phpWatchdog: PhpServerWatchdog | null = null;
     quitting = false;
@@ -59,7 +65,7 @@ class NativePHP {
         });
 
         app.on('window-all-closed', () => {
-            if (process.platform !== 'darwin') {
+            if (shouldQuitOnWindowClose(process.platform, this.quitOnWindowClose)) {
                 app.quit();
             }
         });
@@ -121,7 +127,9 @@ class NativePHP {
     private async bootstrapApp(app: Electron.CrossProcessExports.App) {
         await app.whenReady();
 
-        const config = await this.loadConfig();
+        const config = (await this.loadConfig()) as { quit_on_window_close?: boolean };
+
+        this.quitOnWindowClose = config?.quit_on_window_close;
 
         this.setDockIcon();
         this.setAppUserModelId(config);
@@ -215,10 +223,7 @@ class NativePHP {
                 } else {
                     app.on('second-instance', (event, commandLine) => {
                         // Someone tried to run a second instance, we should focus our window.
-                        if (this.mainWindow) {
-                            if (this.mainWindow.isMinimized()) this.mainWindow.restore();
-                            this.mainWindow.focus();
-                        }
+                        focusFirstWindow(BrowserWindow.getAllWindows());
 
                         // the commandLine is array of strings in which last element is deep link url
                         notifyLaravel('events', {
