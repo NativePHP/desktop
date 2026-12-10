@@ -16,11 +16,32 @@ import { getAppPath, getDefaultEnvironmentVariables, getDefaultPhpIniSettings, r
 import state from '../state.js';
 import { notifyLaravel } from '../utils.js';
 const router = express.Router();
-function startProcess(settings, useNodeRuntime = false) {
+const STDOUT_FLUSH_INTERVAL_MS = 1000;
+export function startProcess(settings, useNodeRuntime = false) {
     const { alias, cmd, cwd, env, spawnTimeout = 30000 } = settings;
     if (getProcess(alias) !== undefined) {
         return state.processes[alias];
     }
+    let stdoutBuffer = '';
+    let stdoutFlushTimer = null;
+    const flushStdout = () => {
+        if (stdoutFlushTimer !== null) {
+            clearTimeout(stdoutFlushTimer);
+            stdoutFlushTimer = null;
+        }
+        if (stdoutBuffer === '') {
+            return;
+        }
+        const data = stdoutBuffer;
+        stdoutBuffer = '';
+        notifyLaravel('events', {
+            event: 'Native\\Desktop\\Events\\ChildProcess\\MessageReceived',
+            payload: {
+                alias,
+                data,
+            },
+        });
+    };
     try {
         const proc = utilityProcess.fork(fileURLToPath(new URL('../../electron-plugin/dist/server/childProcess.js', import.meta.url)), cmd, {
             cwd,
@@ -46,13 +67,10 @@ function startProcess(settings, useNodeRuntime = false) {
             }
         }, spawnTimeout);
         proc.stdout.on('data', (data) => {
-            notifyLaravel('events', {
-                event: 'Native\\Desktop\\Events\\ChildProcess\\MessageReceived',
-                payload: {
-                    alias,
-                    data: data.toString(),
-                },
-            });
+            stdoutBuffer += data.toString();
+            if (stdoutFlushTimer === null) {
+                stdoutFlushTimer = setTimeout(flushStdout, STDOUT_FLUSH_INTERVAL_MS);
+            }
         });
         proc.stderr.on('data', (data) => {
             console.error('Process [' + alias + '] ERROR:', data.toString().trim());
@@ -79,6 +97,7 @@ function startProcess(settings, useNodeRuntime = false) {
         });
         proc.on('exit', (code) => {
             clearTimeout(startTimeout);
+            flushStdout();
             console.log(`Process [${alias}] exited with code [${code}].`);
             notifyLaravel('events', {
                 event: 'Native\\Desktop\\Events\\ChildProcess\\ProcessExited',
