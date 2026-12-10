@@ -167,6 +167,12 @@ class ChildProcess implements ChildProcessContract
 
     protected function fromRuntimeProcess($process)
     {
+        if (! is_array($process) || ! is_array($process['settings'] ?? null)) {
+            $body = is_array($process) ? json_encode($process) : 'empty response body';
+
+            throw new \RuntimeException("NativePHP runtime returned an invalid child process response: {$body}");
+        }
+
         if (isset($process['pid'])) {
             // @phpstan-ignore-next-line
             $this->pid = $process['pid'];
