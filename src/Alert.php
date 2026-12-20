@@ -25,7 +25,7 @@ class Alert
 
     public static function new(): self
     {
-        return new static(new Client);
+        return new static(app(Client::class));
     }
 
     public function type(string $type): self

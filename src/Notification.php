@@ -34,7 +34,7 @@ class Notification
 
     public static function new()
     {
-        return new static(new Client);
+        return new static(app(Client::class));
     }
 
     public function reference(string $reference): self

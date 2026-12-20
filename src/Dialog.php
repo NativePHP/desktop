@@ -30,7 +30,7 @@ class Dialog
 
     public static function new()
     {
-        return new static(new Client);
+        return new static(app(Client::class));
     }
 
     public function title(string $title): self
