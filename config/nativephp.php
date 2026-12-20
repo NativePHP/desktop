@@ -1,6 +1,7 @@
 <?php
 
 use App\Providers\NativeAppServiceProvider;
+use Native\Desktop\Drivers\Electron\ElectronServiceProvider;
 
 return [
     /**
@@ -63,6 +64,13 @@ return [
      * any global hotkeys, menus, windows, etc.
      */
     'provider' => NativeAppServiceProvider::class,
+
+    /**
+     * The service provider of the runtime that drives your app. Electron is
+     * the default. A third-party runtime replaces it with its own provider,
+     * which is then registered instead of the Electron one.
+     */
+    'driver_provider' => env('NATIVEPHP_DRIVER_PROVIDER', ElectronServiceProvider::class),
 
     /**
      * A list of environment keys that should be removed from the

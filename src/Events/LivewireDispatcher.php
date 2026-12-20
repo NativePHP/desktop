@@ -8,6 +8,11 @@ use Native\Desktop\Drivers\Electron\ElectronServiceProvider;
 
 class LivewireDispatcher
 {
+    /**
+     * @param  string|null  $scriptPath  The dispatcher script of a driver other than Electron.
+     */
+    public function __construct(protected ?string $scriptPath = null) {}
+
     public function register(): void
     {
         Event::listen(function (RequestHandled $event) {
@@ -38,7 +43,7 @@ class LivewireDispatcher
 
         // Get the JS dispatcher script
         $javascript = file_get_contents(
-            ElectronServiceProvider::electronPath('electron-plugin/src/preload/livewire-dispatcher.js')
+            $this->scriptPath ?? ElectronServiceProvider::electronPath('electron-plugin/src/preload/livewire-dispatcher.js')
         );
 
         $handled->response->setContent(
