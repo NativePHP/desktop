@@ -63,7 +63,7 @@ class NativeServiceProvider extends PackageServiceProvider
 
     public function packageRegistered()
     {
-        $this->app->register(ElectronServiceProvider::class);
+        $this->app->register(config('nativephp.driver_provider') ?: ElectronServiceProvider::class);
 
         $this->mergeConfigFrom($this->package->basePath('../config/nativephp-internal.php'), 'nativephp-internal');
 

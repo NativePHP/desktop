@@ -1,5 +1,26 @@
 <?php
 
+use Illuminate\Foundation\Http\Events\RequestHandled;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Native\Desktop\Events\LivewireDispatcher;
+
+it('injects the script a driver supplies', function () {
+    $script = tempnam(sys_get_temp_dir(), 'dispatcher');
+    file_put_contents($script, 'window.driverDispatcher = true;');
+
+    $response = new Response('<html><head></head></html>');
+
+    (new LivewireDispatcher($script))->handle(new RequestHandled(Request::create('/'), $response));
+
+    unlink($script);
+
+    expect($response->getContent())
+        ->toContain('<!--[NativePHP Livewire Dispatcher]-->')
+        ->toContain('window.driverDispatcher = true;')
+        ->not->toContain('LivewireDispatcher.handle');
+});
+
 it('injects dispatcher into response', function () {
 
     Route::get('test-inject-in-response', fn () => '<html><head></head></html>');
