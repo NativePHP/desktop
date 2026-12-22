@@ -9,6 +9,9 @@ use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 use Native\Desktop\Events\Contracts\DispatchableFromNative;
 
+/**
+ * @deprecated v3 removes this event: the panel of a menu bar item is a window, so WindowShown and WindowHidden fire for it, with the item's key. Nothing changes in v2.
+ */
 class MenuBarShown implements DispatchableFromNative, ShouldBroadcastNow
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;

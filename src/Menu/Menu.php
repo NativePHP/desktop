@@ -7,6 +7,9 @@ use JsonSerializable;
 use Native\Desktop\Client\Client;
 use Native\Desktop\Contracts\MenuItem;
 
+/**
+ * @deprecated v3 renames this class to Menu\MenuBuilder. A menu class extends it, and AppShell::menu(), Dock::menu() and a window take it. Nothing changes in v2.
+ */
 class Menu implements JsonSerializable, MenuItem
 {
     use Conditionable;
@@ -17,6 +20,9 @@ class Menu implements JsonSerializable, MenuItem
 
     public function __construct(protected Client $client) {}
 
+    /**
+     * @deprecated v3 removes this: set the menu with AppShell::menu(), which v2 does not have yet. Nothing changes in v2.
+     */
     public function register(): void
     {
         $items = $this->toArray()['submenu'];

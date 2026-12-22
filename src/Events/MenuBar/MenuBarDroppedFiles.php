@@ -9,6 +9,9 @@ use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 use Native\Desktop\Events\Contracts\DispatchableFromNative;
 
+/**
+ * @deprecated v3 moves this event to SupaNative\Desktop\MenuBar\Events\MenuBarDroppedFiles, with the key of the item. Nothing changes in v2.
+ */
 class MenuBarDroppedFiles implements DispatchableFromNative, ShouldBroadcastNow
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;

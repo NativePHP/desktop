@@ -15,9 +15,9 @@ use Native\Desktop\Menu\MenuBuilder;
 /**
  * @method static \Native\Desktop\Menu\Menu make(MenuItem ...$items)
  * @method static Checkbox checkbox(string $label, bool $checked = false, ?string $hotkey = null)
- * @method static Label label(string $label)
- * @method static Link link(string $url, string $label = null, ?string $hotkey = null)
- * @method static Link route(string $url, string $label = null, ?string $hotkey = null)
+ * @method static Label label(string $label) Deprecated: v3 deprecates this for item(), with hotkey() for the shortcut.
+ * @method static Link link(string $url, string $label = null, ?string $hotkey = null) Deprecated: v3 takes the label first, link($label, $url).
+ * @method static Link route(string $url, string $label = null, ?string $hotkey = null) Deprecated: v3 takes the label first, route($label, $route, $parameters).
  * @method static Radio radio(string $label, bool $checked = false, ?string $hotkey = null)
  * @method static Role app()
  * @method static Role about(?string $label = null)
@@ -28,20 +28,20 @@ use Native\Desktop\Menu\MenuBuilder;
  * @method static Role help(?string $label = null)
  * @method static Role fullscreen(?string $label = null)
  * @method static Role separator()
- * @method static Role devTools(?string $label = null)
+ * @method static Role devTools(?string $label = null) Deprecated: v3 removes this role, as its windows have no web view.
  * @method static Role undo(?string $label = null)
  * @method static Role redo(?string $label = null)
  * @method static Role cut(?string $label = null)
  * @method static Role copy(?string $label = null)
  * @method static Role paste(?string $label = null)
  * @method static Role pasteAndMatchStyle(?string $label = null)
- * @method static Role reload(?string $label = null)
+ * @method static Role reload(?string $label = null) Deprecated: v3 removes this role, as its windows have no web view.
  * @method static Role minimize(?string $label = null)
  * @method static Role close(?string $label = null)
  * @method static Role quit(?string $label = null)
  * @method static Role hide(?string $label = null)
- * @method static void create(MenuItem ...$items)
- * @method static void default()
+ * @method static void create(MenuItem ...$items) Deprecated: v3 removes this; set the menu with AppShell::menu().
+ * @method static void default() Deprecated: v3 returns the menu bar and sets nothing: AppShell::menu(Menu::default()).
  * @method static static when($value = null, ?callable $callback = null, ?callable $default = null)
  * @method static static unless($value = null, ?callable $callback = null, ?callable $default = null)
  */

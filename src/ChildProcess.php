@@ -88,6 +88,8 @@ class ChildProcess implements ChildProcessContract
     /**
      * @param  string|string[]  $cmd
      * @return $this
+     *
+     * @deprecated v3 keeps php() but the command starts with a script inside the app. A PHP option such as -r or -d throws there: pass ini settings as iniSettings. A script outside the app fails to start, with a StartupError. Nothing changes in v2.
      */
     public function php(string|array $cmd, string $alias, ?array $env = null, ?bool $persistent = false, ?array $iniSettings = null, bool $handlesOwnShutdown = false): self
     {
@@ -106,6 +108,9 @@ class ChildProcess implements ChildProcessContract
         return $this->fromRuntimeProcess($process);
     }
 
+    /**
+     * @deprecated v3 removes this, as no Node is bundled there. Start node with start() instead, by its full path or with PATH in env. Nothing changes in v2.
+     */
     public function node(string|array $cmd, string $alias, ?array $env = null, ?bool $persistent = false, bool $handlesOwnShutdown = false): self
     {
         $cmd = $this->parseCommand($cmd);

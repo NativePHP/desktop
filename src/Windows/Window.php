@@ -114,6 +114,9 @@ class Window
         return $this;
     }
 
+    /**
+     * @deprecated v3 keeps url() but takes a path of the app, such as url('/settings'), and throws for a full address, such as one from Laravel's url() or route() helpers. route() with a route name works in v2 and v3. A web page opens with v3's Browser::open(). Nothing changes in v2.
+     */
     public function url(string $url)
     {
         $this->defaultUrl($url);
@@ -225,6 +228,9 @@ class Window
         return $this;
     }
 
+    /**
+     * @deprecated v3 removes this: its windows have no web view, so there are no developer tools to open. Nothing changes in v2.
+     */
     public function showDevTools(bool $showDevTools = true): self
     {
         $this->showDevTools = $showDevTools;
@@ -238,6 +244,9 @@ class Window
         return $this;
     }
 
+    /**
+     * @deprecated v3 removes this: its windows have no web view, so there are no developer tools to open. Nothing changes in v2.
+     */
     public function hideDevTools(): self
     {
         if (! $this instanceof PendingOpenWindow) {
@@ -249,6 +258,9 @@ class Window
         return $this;
     }
 
+    /**
+     * @deprecated v3 removes this: its windows have no web view, so there are no developer tools to open. Nothing changes in v2.
+     */
     public function devToolsOpen(): bool
     {
         return $this->devToolsOpen;
@@ -343,6 +355,9 @@ class Window
         return $this;
     }
 
+    /**
+     * @deprecated v3 removes this, as its windows have no web view. Nothing changes in v2.
+     */
     public function webPreferences(array $preferences): static
     {
         $this->webPreferences = $preferences;
@@ -350,6 +365,9 @@ class Window
         return $this;
     }
 
+    /**
+     * @deprecated v3 removes this, as its windows have no web view. Nothing changes in v2.
+     */
     public function zoomFactor(float $zoomFactor = 1.0): self
     {
         $this->zoomFactor = $zoomFactor;
@@ -364,6 +382,9 @@ class Window
         return $this;
     }
 
+    /**
+     * @deprecated v3 removes this, as its windows have no web view. Nothing changes in v2.
+     */
     public function preventLeaveDomain(bool $preventLeaveDomain = true): self
     {
         $this->preventLeaveDomain = $preventLeaveDomain;
@@ -371,6 +392,9 @@ class Window
         return $this;
     }
 
+    /**
+     * @deprecated v3 removes this, as its windows have no web view. Nothing changes in v2.
+     */
     public function preventLeavePage(bool $preventLeavePage = true): self
     {
         $this->preventLeavePage = $preventLeavePage;
@@ -378,6 +402,9 @@ class Window
         return $this;
     }
 
+    /**
+     * @deprecated v3 removes this, as its windows have no web view. Nothing changes in v2.
+     */
     public function suppressNewWindows(): self
     {
         $this->suppressNewWindows = true;
