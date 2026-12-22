@@ -7,11 +7,12 @@ use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
+use Native\Desktop\Events\Contracts\DispatchableFromNative;
 
 /**
  * @deprecated v3 moves this event to SupaNative\Desktop\MenuBar\Events\MenuBarClicked, with the key of the item. Nothing changes in v2.
  */
-class MenuBarClicked implements ShouldBroadcastNow
+class MenuBarClicked implements DispatchableFromNative, ShouldBroadcastNow
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 

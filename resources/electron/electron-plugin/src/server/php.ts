@@ -12,6 +12,7 @@ import { join } from 'path';
 import { promisify } from 'util';
 import { ProcessResult } from './ProcessResult.js';
 import state from './state.js';
+import { configureSigning } from './nativeEventSignature.js';
 
 // TODO: maybe in dev, don't go to the userData folder and stay in the Laravel app folder
 const storagePath = join(app.getPath('userData'), 'storage');
@@ -305,6 +306,7 @@ interface EnvironmentVariables {
     NATIVEPHP_API_URL?: string;
     NATIVEPHP_RUNNING: string;
     NATIVEPHP_SECRET?: string;
+    NATIVEPHP_EVENTS_SIGNED?: string;
     NATIVEPHP_USER_HOME_PATH: string;
     NATIVEPHP_APP_DATA_PATH: string;
     NATIVEPHP_USER_DATA_PATH: string;
@@ -357,6 +359,13 @@ function getDefaultEnvironmentVariables(secret?: string, apiPort?: number): Envi
         variables.NATIVEPHP_SECRET = secret;
     }
 
+    // Tell PHP to enforce native-event signatures, but only once we have a key
+    // to sign them with. Without a key we leave this off and the endpoint keeps
+    // accepting events as before, rather than rejecting everything.
+    if (configureSigning(getAppPath())) {
+        variables.NATIVEPHP_EVENTS_SIGNED = '1';
+    }
+
     // Only add cache paths if in production mode
     if (runningSecureBuild()) {
         variables.APP_SERVICES_CACHE = join(bootstrapCache, 'services.php'); // Should be present and writable
@@ -377,6 +386,14 @@ function getDefaultPhpIniSettings() {
         'openssl.cafile': state.caCert,
     };
 }
+
+// How serveApp() launched the PHP server, kept so it can be launched again.
+let phpServerLaunch: {
+    serverPath: string;
+    cwd: string;
+    env: EnvironmentVariables;
+    phpIniSettings: Record<string, string>;
+} | null = null;
 
 async function serveApp(secret, apiPort, phpIniSettings): Promise<ProcessResult> {
     const appPath = getAppPath();
@@ -476,6 +493,19 @@ async function serveApp(secret, apiPort, phpIniSettings): Promise<ProcessResult>
 
     console.log('Starting PHP server...');
     const phpPort = await getPhpPort();
+
+    phpServerLaunch = { serverPath, cwd, env, phpIniSettings };
+
+    return startPhpServer(phpPort);
+}
+
+/**
+ * Starts `php -S` on the given port, the same way serveApp() first started it.
+ * The watchdog uses this to bring a dead or hung server back on its old port.
+ */
+function startPhpServer(phpPort: number): Promise<ProcessResult> {
+    const { serverPath, cwd, env, phpIniSettings } = phpServerLaunch;
+
     const phpServer = callPhp(
         ['-S', `127.0.0.1:${phpPort}`, serverPath],
         {
@@ -525,9 +555,12 @@ async function serveApp(secret, apiPort, phpIniSettings): Promise<ProcessResult>
             reject(error);
         });
 
-        // Log when the PHP server exits
+        // Log when the PHP server exits. If it never got as far as listening
+        // (the port was taken, say), fail the start rather than hang forever.
         phpServer.on('close', (code) => {
             console.log(`PHP server exited with code ${code}`);
+
+            reject(new Error(`PHP server exited with code ${code} before it started`));
         });
     });
 }
@@ -540,5 +573,6 @@ export {
     retrievePhpIniSettings,
     runningSecureBuild,
     serveApp,
+    startPhpServer,
     startScheduler,
 };

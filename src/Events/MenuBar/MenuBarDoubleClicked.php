@@ -7,11 +7,12 @@ use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
+use Native\Desktop\Events\Contracts\DispatchableFromNative;
 
 /**
  * @deprecated v3 removes this event, as a double click also fires two single clicks. Nothing changes in v2.
  */
-class MenuBarDoubleClicked implements ShouldBroadcastNow
+class MenuBarDoubleClicked implements DispatchableFromNative, ShouldBroadcastNow
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 

@@ -5,9 +5,11 @@ import CrossProcessExports, { app, powerMonitor, session } from 'electron';
 import killSync from 'kill-sync';
 import { resolve } from 'path';
 import ps from 'ps-node';
+import { applyChannel } from './server/api/autoUpdater.js';
 import { stopAllProcesses } from './server/api/childProcess.js';
 import {
     killScheduler,
+    restartPhpServer,
     retrieveNativePHPConfig,
     retrievePhpIniSettings,
     runScheduler,
@@ -15,7 +17,8 @@ import {
     startPhpApp,
 } from './server/index.js';
 import state from './server/state.js';
-import { notifyLaravel } from './server/utils.js';
+import { notifyLaravel, pingPhpServer, reloadWindows } from './server/utils.js';
+import { PhpServerWatchdog, watchdogOptionsFromConfig } from './server/watchdog.js';
 
 // Workaround for CommonJS module
 import electronUpdater from 'electron-updater';
@@ -25,6 +28,7 @@ class NativePHP {
     processes: ChildProcessWithoutNullStreams[] = [];
     mainWindow = null;
     schedulerInterval = undefined;
+    phpWatchdog: PhpServerWatchdog | null = null;
     quitting = false;
 
     public bootstrap(app: CrossProcessExports.App, icon: string, phpBinary: string, cert: string, appPath: string) {
@@ -69,6 +73,9 @@ class NativePHP {
             this.quitting = true;
             event.preventDefault();
 
+            // Stand the watchdog down, so it doesn't restart the PHP server we're about to stop.
+            this.phpWatchdog?.stop();
+
             // Stop the framework's own processes first (the PHP server and the
             // like). While they're still up, an incoming request could boot the
             // app and spawn fresh child processes that we'd never clean up here.
@@ -87,7 +94,10 @@ class NativePHP {
                 await new Promise((resolve) => setTimeout(resolve, 200));
             }
 
-            app.quit();
+            // Quit on the next tick. Without running processes the loop above never
+            // awaits, and a synchronous app.quit() inside this handler is undone by
+            // the preventDefault() above: the windows close, but the app keeps running.
+            setImmediate(() => app.quit());
         });
 
         // Default open or close DevTools by F12 in development
@@ -122,16 +132,18 @@ class NativePHP {
 
         state.phpIni = await this.loadPhpIni();
 
-        await this.startPhpApp();
+        await this.startPhpApp(config);
         this.startScheduler();
 
         powerMonitor.on('suspend', () => {
             this.stopScheduler();
+            this.phpWatchdog?.pause();
         });
 
         powerMonitor.on('resume', () => {
             this.stopScheduler();
             this.startScheduler();
+            this.phpWatchdog?.resume();
         });
 
         const filter = {
@@ -223,6 +235,8 @@ class NativePHP {
 
     private startAutoUpdater(config) {
         if (config?.updater?.enabled === true) {
+            autoUpdater.autoInstallOnAppQuit = config?.updater?.auto_install_on_app_quit !== false;
+
             // If a public URL is configured for the current provider, use it for updates
             const defaultProvider = config?.updater?.default;
             const publicUrl = config?.updater?.providers?.[defaultProvider]?.public_url;
@@ -233,6 +247,12 @@ class NativePHP {
                     url: publicUrl,
                 });
             }
+
+            // With auto_download disabled, the startup check only reports the update
+            // (UpdateAvailable); the app downloads it with AutoUpdater::downloadUpdate().
+            autoUpdater.autoDownload = config?.updater?.auto_download !== false;
+
+            applyChannel(config?.updater?.channel);
 
             autoUpdater.checkForUpdatesAndNotify();
         }
@@ -261,8 +281,29 @@ class NativePHP {
         return config;
     }
 
-    private async startPhpApp() {
-        this.processes.push(await startPhpApp());
+    private async startPhpApp(config) {
+        const phpServer = await startPhpApp();
+
+        this.processes.push(phpServer);
+
+        if (config?.watchdog?.enabled === false) {
+            return;
+        }
+
+        this.phpWatchdog = new PhpServerWatchdog(
+            {
+                start: restartPhpServer,
+                ping: pingPhpServer,
+                reloadWindows,
+                onRestart: (previous, next) => {
+                    this.processes = this.processes.filter((p) => p !== previous);
+                    this.processes.push(next as ChildProcessWithoutNullStreams);
+                },
+            },
+            watchdogOptionsFromConfig(config?.watchdog),
+        );
+
+        this.phpWatchdog.watch(phpServer);
     }
 
     private stopScheduler() {

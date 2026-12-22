@@ -4,6 +4,7 @@ namespace Native\Desktop\Drivers\Electron;
 
 use Illuminate\Foundation\Application;
 use Native\Desktop\Builder\Builder;
+use Native\Desktop\Builder\PhpBinaryDownloader;
 use Native\Desktop\Drivers\Electron\Commands\BuildCommand;
 use Native\Desktop\Drivers\Electron\Commands\InstallCommand;
 use Native\Desktop\Drivers\Electron\Commands\PublishCommand;
@@ -21,10 +22,8 @@ class ElectronServiceProvider extends PackageServiceProvider
     public static function electronPath(string $path = '')
     {
         // Will use the published electron project, or fallback to the vendor default
-        $publishedProjectPath = base_path("nativephp/electron/{$path}");
-
-        return file_exists("{$publishedProjectPath}/package.json")
-            ? $publishedProjectPath
+        return file_exists(base_path('nativephp/electron/package.json'))
+            ? base_path("nativephp/electron/{$path}")
             : Composer::desktopPackagePath("resources/electron/{$path}");
     }
 
@@ -57,6 +56,10 @@ class ElectronServiceProvider extends PackageServiceProvider
             return Builder::make(
                 buildPath: self::buildPath()
             );
+        });
+
+        $this->app->singleton(PhpBinaryDownloader::class, function () {
+            return new PhpBinaryDownloader;
         });
     }
 

@@ -3,6 +3,23 @@ import express from 'express';
 import { notifyLaravel } from '../utils.js';
 const { autoUpdater } = electronUpdater;
 const router = express.Router();
+const CHANNEL = /^[a-z0-9][a-z0-9-]*$/;
+export function applyChannel(channel) {
+    if (channel === null || channel === undefined || channel === '') {
+        return true;
+    }
+    if (typeof channel !== 'string' || !CHANNEL.test(channel)) {
+        return false;
+    }
+    autoUpdater.channel = channel;
+    autoUpdater.allowPrerelease = channel !== 'latest';
+    autoUpdater.allowDowngrade = false;
+    return true;
+}
+router.post('/channel', (req, res) => {
+    var _a;
+    res.sendStatus(applyChannel((_a = req.body) === null || _a === void 0 ? void 0 : _a.channel) ? 200 : 422);
+});
 router.post('/check-for-updates', (req, res) => {
     autoUpdater.checkForUpdates();
     res.sendStatus(200);

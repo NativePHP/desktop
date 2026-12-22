@@ -58,6 +58,12 @@ class BuildCommand extends Command
             $this->buildCommand = 'publish';
         }
 
+        if ($this->builder->usesR2BinarySource()) {
+            $this->newLine();
+            intro('Resolving PHP binaries from R2...');
+            $this->builder->prefetchPhpBinariesForBuild($this->buildOS);
+        }
+
         if ($this->builder->hasBundled()) {
             $this->buildBundle();
         } else {
@@ -141,6 +147,9 @@ class BuildCommand extends Command
                 'NATIVEPHP_APP_COPYRIGHT' => config('nativephp.copyright'),
                 'NATIVEPHP_APP_FILENAME' => Str::slug(config('app.name')),
                 'NATIVEPHP_APP_AUTHOR' => config('nativephp.author'),
+                'NATIVEPHP_REPOSITORY_TYPE' => config('nativephp.repository.type'),
+                'NATIVEPHP_REPOSITORY_URL' => config('nativephp.repository.url'),
+                'NATIVEPHP_UPDATER_ENABLED' => config('nativephp.updater.enabled') ? 'true' : 'false',
                 'NATIVEPHP_UPDATER_CONFIG' => json_encode(Updater::builderOptions()),
                 'NATIVEPHP_NSIS_DELETE_APP_DATA' => config('nativephp.nsis.delete_app_data_on_uninstall') ? 'true' : 'false',
                 'NATIVEPHP_DEEPLINK_SCHEME' => config('nativephp.deeplink_scheme'),

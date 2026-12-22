@@ -13,10 +13,12 @@ import { app, powerMonitor, session } from 'electron';
 import killSync from 'kill-sync';
 import { resolve } from 'path';
 import ps from 'ps-node';
+import { applyChannel } from './server/api/autoUpdater.js';
 import { stopAllProcesses } from './server/api/childProcess.js';
-import { killScheduler, retrieveNativePHPConfig, retrievePhpIniSettings, runScheduler, startAPI, startPhpApp, } from './server/index.js';
+import { killScheduler, restartPhpServer, retrieveNativePHPConfig, retrievePhpIniSettings, runScheduler, startAPI, startPhpApp, } from './server/index.js';
 import state from './server/state.js';
-import { notifyLaravel } from './server/utils.js';
+import { notifyLaravel, pingPhpServer, reloadWindows } from './server/utils.js';
+import { PhpServerWatchdog, watchdogOptionsFromConfig } from './server/watchdog.js';
 import electronUpdater from 'electron-updater';
 const { autoUpdater } = electronUpdater;
 class NativePHP {
@@ -24,6 +26,7 @@ class NativePHP {
         this.processes = [];
         this.mainWindow = null;
         this.schedulerInterval = undefined;
+        this.phpWatchdog = null;
         this.quitting = false;
     }
     bootstrap(app, icon, phpBinary, cert, appPath) {
@@ -54,18 +57,20 @@ class NativePHP {
             }
         });
         app.on('before-quit', (event) => __awaiter(this, void 0, void 0, function* () {
+            var _a;
             if (this.quitting) {
                 return;
             }
             this.quitting = true;
             event.preventDefault();
+            (_a = this.phpWatchdog) === null || _a === void 0 ? void 0 : _a.stop();
             this.killChildProcesses();
             stopAllProcesses();
             const deadline = Date.now() + 12000;
             while (Object.keys(state.processes).length > 0 && Date.now() < deadline) {
                 yield new Promise((resolve) => setTimeout(resolve, 200));
             }
-            app.quit();
+            setImmediate(() => app.quit());
         }));
         app.on('browser-window-created', (_, window) => {
             optimizer.watchWindowShortcuts(window);
@@ -87,14 +92,18 @@ class NativePHP {
             this.startAutoUpdater(config);
             yield this.startElectronApi();
             state.phpIni = yield this.loadPhpIni();
-            yield this.startPhpApp();
+            yield this.startPhpApp(config);
             this.startScheduler();
             powerMonitor.on('suspend', () => {
+                var _a;
                 this.stopScheduler();
+                (_a = this.phpWatchdog) === null || _a === void 0 ? void 0 : _a.pause();
             });
             powerMonitor.on('resume', () => {
+                var _a;
                 this.stopScheduler();
                 this.startScheduler();
+                (_a = this.phpWatchdog) === null || _a === void 0 ? void 0 : _a.resume();
             });
             const filter = {
                 urls: [`http://127.0.0.1:${state.phpPort}/*`],
@@ -166,16 +175,19 @@ class NativePHP {
         }
     }
     startAutoUpdater(config) {
-        var _a, _b, _c, _d, _e;
+        var _a, _b, _c, _d, _e, _f, _g, _h;
         if (((_a = config === null || config === void 0 ? void 0 : config.updater) === null || _a === void 0 ? void 0 : _a.enabled) === true) {
-            const defaultProvider = (_b = config === null || config === void 0 ? void 0 : config.updater) === null || _b === void 0 ? void 0 : _b.default;
-            const publicUrl = (_e = (_d = (_c = config === null || config === void 0 ? void 0 : config.updater) === null || _c === void 0 ? void 0 : _c.providers) === null || _d === void 0 ? void 0 : _d[defaultProvider]) === null || _e === void 0 ? void 0 : _e.public_url;
+            autoUpdater.autoInstallOnAppQuit = ((_b = config === null || config === void 0 ? void 0 : config.updater) === null || _b === void 0 ? void 0 : _b.auto_install_on_app_quit) !== false;
+            const defaultProvider = (_c = config === null || config === void 0 ? void 0 : config.updater) === null || _c === void 0 ? void 0 : _c.default;
+            const publicUrl = (_f = (_e = (_d = config === null || config === void 0 ? void 0 : config.updater) === null || _d === void 0 ? void 0 : _d.providers) === null || _e === void 0 ? void 0 : _e[defaultProvider]) === null || _f === void 0 ? void 0 : _f.public_url;
             if (publicUrl) {
                 autoUpdater.setFeedURL({
                     provider: 'generic',
                     url: publicUrl,
                 });
             }
+            autoUpdater.autoDownload = ((_g = config === null || config === void 0 ? void 0 : config.updater) === null || _g === void 0 ? void 0 : _g.auto_download) !== false;
+            applyChannel((_h = config === null || config === void 0 ? void 0 : config.updater) === null || _h === void 0 ? void 0 : _h.channel);
             autoUpdater.checkForUpdatesAndNotify();
         }
     }
@@ -199,9 +211,24 @@ class NativePHP {
             return config;
         });
     }
-    startPhpApp() {
+    startPhpApp(config) {
         return __awaiter(this, void 0, void 0, function* () {
-            this.processes.push(yield startPhpApp());
+            var _a;
+            const phpServer = yield startPhpApp();
+            this.processes.push(phpServer);
+            if (((_a = config === null || config === void 0 ? void 0 : config.watchdog) === null || _a === void 0 ? void 0 : _a.enabled) === false) {
+                return;
+            }
+            this.phpWatchdog = new PhpServerWatchdog({
+                start: restartPhpServer,
+                ping: pingPhpServer,
+                reloadWindows,
+                onRestart: (previous, next) => {
+                    this.processes = this.processes.filter((p) => p !== previous);
+                    this.processes.push(next);
+                },
+            }, watchdogOptionsFromConfig(config === null || config === void 0 ? void 0 : config.watchdog));
+            this.phpWatchdog.watch(phpServer);
         });
     }
     stopScheduler() {

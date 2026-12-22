@@ -52,6 +52,15 @@ return [
     'website' => env('NATIVEPHP_APP_WEBSITE', 'https://nativephp.com'),
 
     /**
+     * The repository information used by electron-builder when publishing.
+     * Only needed when electron-builder cannot detect it from .git/config.
+     */
+    'repository' => [
+        'type' => env('NATIVEPHP_REPOSITORY_TYPE', 'git'),
+        'url' => env('NATIVEPHP_REPOSITORY_URL'),
+    ],
+
+    /**
      * The default service provider for your application. This provider
      * takes care of bootstrapping your application and configuring
      * any global hotkeys, menus, windows, etc.
@@ -103,6 +112,28 @@ return [
          * for production.
          */
         'enabled' => env('NATIVEPHP_UPDATER_ENABLED', true),
+
+        /**
+         * Whether an available update is downloaded automatically. Set this
+         * to false to only check for updates on startup, then call
+         * AutoUpdater::downloadUpdate() once the user agrees.
+         */
+        'auto_download' => env('NATIVEPHP_UPDATER_AUTO_DOWNLOAD', true),
+
+        /**
+         * Whether a downloaded update should be installed automatically
+         * when the application quits.
+         */
+        'auto_install_on_app_quit' => env('NATIVEPHP_AUTO_INSTALL_ON_APP_QUIT', true),
+
+        /**
+         * The update channel to follow, e.g. "beta". Null keeps electron-updater's
+         * default: "latest", or the channel of the running version when it is a
+         * pre-release (1.2.0-beta.1 follows "beta"). Any channel other than
+         * "latest" also receives pre-releases. Change it at runtime with
+         * AutoUpdater::setChannel(). Updates never downgrade the app.
+         */
+        'channel' => env('NATIVEPHP_UPDATER_CHANNEL'),
 
         /**
          * The updater provider to use.
@@ -162,6 +193,18 @@ return [
             'timeout' => 60,
             'sleep' => 3,
         ],
+    ],
+
+    /**
+     * Electron keeps an eye on the PHP server behind your app's windows.
+     * If it exits, or stops answering health checks, it is restarted
+     * on the same port and your windows reload. Times are in seconds.
+     */
+    'watchdog' => [
+        'enabled' => env('NATIVEPHP_WATCHDOG_ENABLED', true),
+        'interval' => 30,
+        'timeout' => 10,
+        'misses' => 3,
     ],
 
     /**
