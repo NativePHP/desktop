@@ -125,7 +125,13 @@ class NativePHP {
 
         this.setDockIcon();
         this.setAppUserModelId(config);
-        this.setDeepLinkHandler(config);
+
+        // Another instance holds the lock, so this one is quitting. app.quit() is
+        // asynchronous: carrying on could still boot the app and run the migrations.
+        if (!this.setDeepLinkHandler(config)) {
+            return;
+        }
+
         this.startAutoUpdater(config);
 
         await this.startElectronApi();
@@ -188,7 +194,7 @@ class NativePHP {
         electronApp.setAppUserModelId(config?.app_id);
     }
 
-    private setDeepLinkHandler(config) {
+    private setDeepLinkHandler(config): boolean {
         const deepLinkProtocol = config?.deeplink_scheme;
 
         if (deepLinkProtocol) {
@@ -211,7 +217,7 @@ class NativePHP {
                 const gotTheLock = app.requestSingleInstanceLock();
                 if (!gotTheLock) {
                     app.quit();
-                    return;
+                    return false;
                 } else {
                     app.on('second-instance', (event, commandLine) => {
                         // Someone tried to run a second instance, we should focus our window.
@@ -231,6 +237,8 @@ class NativePHP {
                 }
             }
         }
+
+        return true;
     }
 
     private startAutoUpdater(config) {
