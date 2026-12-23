@@ -88,7 +88,9 @@ class NativePHP {
             const config = yield this.loadConfig();
             this.setDockIcon();
             this.setAppUserModelId(config);
-            this.setDeepLinkHandler(config);
+            if (!this.setDeepLinkHandler(config)) {
+                return;
+            }
             this.startAutoUpdater(config);
             yield this.startElectronApi();
             state.phpIni = yield this.loadPhpIni();
@@ -154,7 +156,7 @@ class NativePHP {
                 const gotTheLock = app.requestSingleInstanceLock();
                 if (!gotTheLock) {
                     app.quit();
-                    return;
+                    return false;
                 }
                 else {
                     app.on('second-instance', (event, commandLine) => {
@@ -173,6 +175,7 @@ class NativePHP {
                 }
             }
         }
+        return true;
     }
     startAutoUpdater(config) {
         var _a, _b, _c, _d, _e, _f, _g, _h;
